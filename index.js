@@ -6,7 +6,11 @@ const { oyunuBaslat, kombinasyonGecerliMi, kazandiMi } = require('./gameLogic');
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: { origin: '*' }
+  cors: {
+    origin: '*',
+    methods: ['GET', 'POST'],
+  },
+  transports: ['websocket', 'polling'],
 });
 
 // odaAdi -> { oyuncular: [{id, isim, el}], durum, oyun, siradaki }

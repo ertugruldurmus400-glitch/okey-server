@@ -1,4 +1,4 @@
-// 101 Okey Oyun Mantığı
+// 101 Okey - Klasik/Düz Okey Oyun Mantığı
 
 const RENKLER = ['kirmizi', 'mavi', 'sari', 'siyah'];
 const SAYILAR = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
@@ -13,7 +13,7 @@ function taslariOlustur() {
       }
     }
   }
-  // 2 joker ekle
+  // 2 sahte joker (yıldız taşı)
   taslar.push({ id: id++, renk: 'joker', sayi: 0, joker: true });
   taslar.push({ id: id++, renk: 'joker', sayi: 0, joker: true });
   return taslar;
@@ -28,37 +28,32 @@ function karistir(dizi) {
   return arr;
 }
 
-function jokerBelirle(taslar) {
-  // Gösterge taşı: en üstteki taş, joker = ondan bir sonraki sayı (aynı renk)
-  const gosterge = taslar[0];
-  const jokerSayi = gosterge.sayi === 13 ? 1 : gosterge.sayi + 1;
-  const jokerRenk = gosterge.renk;
-  return { gosterge, jokerSayi, jokerRenk };
+function jokerBelirle(gostergeTas) {
+  // Göstergeden bir sonraki sayı joker (aynı renk)
+  if (gostergeTas.joker) {
+    // Gösterge sahte joker ise joker sayısı 0 (sadece sahte jokerler joker)
+    return { jokerSayi: 0, jokerRenk: 'joker' };
+  }
+  const jokerSayi = gostergeTas.sayi === 13 ? 1 : gostergeTas.sayi + 1;
+  return { jokerSayi, jokerRenk: gostergeTas.renk };
 }
 
 function oyunuBaslat(oyuncuSayisi) {
   const tumTaslar = karistir(taslariOlustur());
-  const { gosterge, jokerSayi, jokerRenk } = jokerBelirle(tumTaslar.slice(1));
+  const gosterge = tumTaslar[0];
+  const { jokerSayi, jokerRenk } = jokerBelirle(gosterge);
 
   const eller = [];
-  let index = 1; // ilk taş gösterge
-
+  let index = 1;
   for (let i = 0; i < oyuncuSayisi; i++) {
-    const elSayisi = i === 0 ? 15 : 14; // ilk oyuncu 15 taş alır
+    const elSayisi = i === 0 ? 15 : 14;
     eller.push(tumTaslar.slice(index, index + elSayisi));
     index += elSayisi;
   }
 
   const deste = tumTaslar.slice(index);
 
-  return {
-    gosterge,
-    jokerSayi,
-    jokerRenk,
-    eller,
-    deste,
-    cekilen: [],
-  };
+  return { gosterge, jokerSayi, jokerRenk, eller, deste, cekilen: [] };
 }
 
 function tasJokerMi(tas, jokerSayi, jokerRenk) {
@@ -66,61 +61,101 @@ function tasJokerMi(tas, jokerSayi, jokerRenk) {
   return tas.sayi === jokerSayi && tas.renk === jokerRenk;
 }
 
-// Seriyi kontrol et: aynı renk, ardışık sayılar (en az 3)
-function seriyiKontrolEt(taslar, jokerSayi, jokerRenk) {
+function gercekJokerMi(tas) {
+  return tas.joker === true;
+}
+
+// Per kontrolü: aynı renk, ardışık sayılar, en az 3
+function perKontrol(taslar, jokerSayi, jokerRenk) {
   if (taslar.length < 3) return false;
   const jokerler = taslar.filter(t => tasJokerMi(t, jokerSayi, jokerRenk));
   const normal = taslar.filter(t => !tasJokerMi(t, jokerSayi, jokerRenk));
-
   if (normal.length === 0) return false;
-
+  // Hepsi aynı renk olmalı
   const renk = normal[0].renk;
   if (!normal.every(t => t.renk === renk)) return false;
-
   const sayilar = normal.map(t => t.sayi).sort((a, b) => a - b);
+  // Tekrar eden sayı yok
+  if (new Set(sayilar).size !== sayilar.length) return false;
   let jokerKalan = jokerler.length;
-
   for (let i = 1; i < sayilar.length; i++) {
     const fark = sayilar[i] - sayilar[i - 1] - 1;
-    if (fark < 0) return false; // tekrar eden sayı
+    if (fark < 0) return false;
     jokerKalan -= fark;
     if (jokerKalan < 0) return false;
   }
   return true;
 }
 
-// Grubu kontrol et: farklı renkler, aynı sayı (en az 3)
-function grubuKontrolEt(taslar, jokerSayi, jokerRenk) {
+// Grup kontrolü: aynı sayı, farklı renkler, en az 3, en fazla 4
+function grupKontrol(taslar, jokerSayi, jokerRenk) {
   if (taslar.length < 3 || taslar.length > 4) return false;
   const jokerler = taslar.filter(t => tasJokerMi(t, jokerSayi, jokerRenk));
   const normal = taslar.filter(t => !tasJokerMi(t, jokerSayi, jokerRenk));
-
   if (normal.length === 0) return false;
-
   const sayi = normal[0].sayi;
   if (!normal.every(t => t.sayi === sayi)) return false;
-
   const renkler = normal.map(t => t.renk);
-  if (new Set(renkler).size !== renkler.length) return false; // tekrar eden renk
-
+  if (new Set(renkler).size !== renkler.length) return false;
   return true;
 }
 
 function kombinasyonGecerliMi(kombinasyon, jokerSayi, jokerRenk) {
-  return (
-    seriyiKontrolEt(kombinasyon, jokerSayi, jokerRenk) ||
-    grubuKontrolEt(kombinasyon, jokerSayi, jokerRenk)
-  );
+  return perKontrol(kombinasyon, jokerSayi, jokerRenk) || grupKontrol(kombinasyon, jokerSayi, jokerRenk);
 }
 
-// Oyuncu kazandı mı kontrolü (tüm taşlar geçerli kombinasyonlarda)
-function kazandiMi(kombinasyonlar, jokerSayi, jokerRenk) {
+// Çift gitme: 7 birebir çift (aynı renk + aynı sayı)
+function ciftGitmeMi(el) {
+  if (el.length !== 14) return false;
+  const sortedEl = [...el].sort((a, b) => {
+    if (a.renk !== b.renk) return a.renk.localeCompare(b.renk);
+    return a.sayi - b.sayi;
+  });
+  for (let i = 0; i < 14; i += 2) {
+    const t1 = sortedEl[i], t2 = sortedEl[i + 1];
+    if (!t2) return false;
+    if (t1.renk !== t2.renk || t1.sayi !== t2.sayi) return false;
+    if (t1.joker || t2.joker) return false; // sahte joker çifte girmez
+  }
+  return true;
+}
+
+// Normal çıkış: 14 taş geçerli kombinasyonlarda
+function normalCikisMi(kombinasyonlar, jokerSayi, jokerRenk) {
+  if (!kombinasyonlar || kombinasyonlar.length === 0) return false;
+  const toplamTas = kombinasyonlar.reduce((sum, k) => sum + k.length, 0);
+  if (toplamTas !== 14) return false;
   return kombinasyonlar.every(k => kombinasyonGecerliMi(k, jokerSayi, jokerRenk));
+}
+
+// Çıkış değerlendirmesi — kazanma türünü ve katlama faktörünü döner
+function cikisHesapla(kombinasyonlar, atilanTas, jokerSayi, jokerRenk) {
+  const cift = kombinasyonlar === null && atilanTas !== null
+    ? false
+    : false; // çift gitme ayrı event ile gelecek
+
+  const normal = normalCikisMi(kombinasyonlar, jokerSayi, jokerRenk);
+  if (!normal) return null;
+
+  // Okeyle bitme: atılan taş gerçek joker mi?
+  const okeyAtildi = atilanTas && gercekJokerMi(atilanTas);
+  const katlama = okeyAtildi ? 2 : 1;
+
+  return { tur: 'normal', katlama };
+}
+
+function ciftCikisHesapla(el) {
+  if (!ciftGitmeMi(el)) return null;
+  return { tur: 'cift', katlama: 2 };
 }
 
 module.exports = {
   oyunuBaslat,
   kombinasyonGecerliMi,
-  kazandiMi,
+  normalCikisMi,
+  ciftGitmeMi,
+  cikisHesapla,
+  ciftCikisHesapla,
   tasJokerMi,
+  gercekJokerMi,
 };

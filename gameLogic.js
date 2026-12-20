@@ -46,7 +46,7 @@ function oyunuBaslat(oyuncuSayisi) {
   const eller = [];
   let index = 1;
   for (let i = 0; i < oyuncuSayisi; i++) {
-    const elSayisi = i === 0 ? 15 : 14;
+    const elSayisi = i === 0 ? 22 : 21; // ilk oyuncu 22, diğerleri 21
     eller.push(tumTaslar.slice(index, index + elSayisi));
     index += elSayisi;
   }
@@ -104,18 +104,19 @@ function kombinasyonGecerliMi(kombinasyon, jokerSayi, jokerRenk) {
   return perKontrol(kombinasyon, jokerSayi, jokerRenk) || grupKontrol(kombinasyon, jokerSayi, jokerRenk);
 }
 
-// Çift gitme: 7 birebir çift (aynı renk + aynı sayı)
+// Çift gitme: taş çekmeden (21 taş) veya çektikten sonra (22 taş) tam çiftler
+// 21 taş tek sayı olduğundan çift gitme sadece 22 taşla olur (11 çift)
 function ciftGitmeMi(el) {
-  if (el.length !== 14) return false;
+  if (el.length !== 22) return false;
   const sortedEl = [...el].sort((a, b) => {
     if (a.renk !== b.renk) return a.renk.localeCompare(b.renk);
     return a.sayi - b.sayi;
   });
-  for (let i = 0; i < 14; i += 2) {
+  for (let i = 0; i < 22; i += 2) {
     const t1 = sortedEl[i], t2 = sortedEl[i + 1];
     if (!t2) return false;
     if (t1.renk !== t2.renk || t1.sayi !== t2.sayi) return false;
-    if (t1.joker || t2.joker) return false; // sahte joker çifte girmez
+    if (t1.joker || t2.joker) return false;
   }
   return true;
 }
@@ -124,7 +125,7 @@ function ciftGitmeMi(el) {
 function normalCikisMi(kombinasyonlar, jokerSayi, jokerRenk) {
   if (!kombinasyonlar || kombinasyonlar.length === 0) return false;
   const toplamTas = kombinasyonlar.reduce((sum, k) => sum + k.length, 0);
-  if (toplamTas !== 14) return false;
+  if (toplamTas !== 20) return false; // 21 taş - 1 atılan = 20
   return kombinasyonlar.every(k => kombinasyonGecerliMi(k, jokerSayi, jokerRenk));
 }
 

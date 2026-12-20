@@ -149,14 +149,13 @@ io.on('connection', (socket) => {
     });
   });
 
-  // Çift gitme çıkışı
   socket.on('cift_git', () => {
     const oda = odalar[socket.odaAdi];
     if (!oda || oda.siradaki !== socket.id || oda.durum !== 'oyun') return;
     const oyuncu = oda.oyuncular.find(o => o.id === socket.id);
 
-    // Çift gitmede el 14 taş olmalı (taş çekilmemişse)
-    if (oyuncu.el.length !== 14) { socket.emit('hata', { mesaj: 'Çift gitmek için 14 taş olmalı!' }); return; }
+    // Çift gitmede el 22 taş olmalı (taş çekildikten sonra)
+    if (oyuncu.el.length !== 22) { socket.emit('hata', { mesaj: 'Çift gitmek için taş çektikten sonra 22 taş olmalı!' }); return; }
 
     const sonuc = ciftCikisHesapla(oyuncu.el);
     if (!sonuc) { socket.emit('hata', { mesaj: 'Elin çift gitmeye uygun değil!' }); return; }
@@ -164,9 +163,7 @@ io.on('connection', (socket) => {
     oda.durum = 'bitti';
     io.to(socket.odaAdi).emit('oyun_bitti', {
       kazanan: { id: socket.id, isim: oyuncu.isim },
-      tur: 'cift',
-      katlama: 2,
-      el: oyuncu.el,
+      tur: 'cift', katlama: 2, el: oyuncu.el,
     });
   });
 
